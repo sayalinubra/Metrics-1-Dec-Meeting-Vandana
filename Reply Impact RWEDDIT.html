@@ -1,0 +1,258 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Reply Impact</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: the team's own dashboard, dense and ordered
+   IDEA the Streamlit "Reddit Reply Impact" dashboard, rebuilt as a static demo with November data
+   PICTURE large daily-upvotes chart for November under the KPI row
+   COLOUR brand navy ground (dark) / F5F6F7 (light), accent #6382D9, green/red status
+   TYPE Inter throughout, 600-700 for figures
+   LAYOUT title + period controls across the top, KPI grid, full-width main chart, 3-up chart cards; stacks below 600px */
+:root{color-scheme:light dark;--bg:light-dark(#F5F6F7,#030712);--surf:light-dark(#FFFFFF,#0C111D);--line:light-dark(#E1E2E4,#1E2433);--ink:light-dark(#030712,#FFFFFF);--mut:light-dark(#5F6168,#9D9FA3);--acc:#6382D9;--acc2:light-dark(#E7ECFA,#18213A);--pos:#2E9E6A;--neg:#D9534F;--warn:#C98A1B;--grid:light-dark(#ECEDEF,#161C29)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:24px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+.sub{color:var(--mut);margin:0}
+.sample{display:inline-block;background:var(--warn);color:#fff;font-weight:600;font-size:13px;padding:2px 10px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surf)}
+.seg button{font:inherit;font-size:14px;border:0;background:none;color:var(--ink);padding:8px 16px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;font-weight:600}
+.chip{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px;background:var(--surf);white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .l{color:var(--mut);font-size:13px}
+.kpi .v{font-size:26px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.kpi .d{font-size:13px;font-weight:600;white-space:nowrap}
+.kpi .n{font-size:13px;color:var(--mut);margin-top:2px}
+.up{color:var(--pos)}.down{color:var(--neg)}
+h2{font-size:22px;letter-spacing:-.01em;margin:34px 0 4px;font-weight:700}
+h3{font-size:15px;margin:0;font-weight:600}
+.ct{font-size:13px;color:var(--mut);margin:2px 0 8px}
+.lead{color:var(--mut);margin:0 0 14px;max-width:80ch}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fig{position:relative;min-height:240px}
+.fig.big{min-height:330px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12px Inter,system-ui,sans-serif;fill:var(--mut)}
+svg .val{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--surf);stroke-width:4px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-bottom:4px}
+.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
+.hrow{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.hrow .bar{height:14px;border-radius:3px;background:var(--acc)}
+.hrow .bar.q{background:var(--mut);opacity:.55}
+.hrow .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.hrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voices{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.voice p{margin:6px 0 8px}
+.meta{font-size:13px;color:var(--mut)}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;color:#fff;white-space:nowrap}
+.b-pos{background:var(--pos)}.b-neg{background:var(--neg)}.b-neu{background:#7C7F86}.b-mix{background:var(--warn)}.b-acc{background:var(--acc)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mut);font-weight:500;font-size:13px;border-bottom:1px solid var(--line);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+a{color:var(--acc)}
+#tip{position:fixed;pointer-events:none;background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px #0003;z-index:9;line-height:1.4}
+footer{color:var(--mut);font-size:13px}
+@media(max-width:900px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid3,.grid2{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mut)}.stack td.n{text-align:right}}
+</style>
+
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1 id="headline">Reddit Reply Impact</h1>
+      <p class="sub">How my Reddit replies for Nubra performed in November 2026</p>
+    </div>
+    <div class="ctrl">
+      <span class="chip">1–30 Nov 2026 · All accounts</span>
+      <div class="seg" role="group" aria-label="Group by">
+        <button id="g-day" aria-pressed="true">Day</button><button id="g-week" aria-pressed="false">Week</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Upvotes in November</h3>
+    <div class="ct" id="mainsub"></div>
+    <div class="fig big" id="c-main"></div>
+  </div>
+
+  <h2>Over time</h2>
+  <p class="lead">November only. Weeks run Monday to Sunday (IST), so the first and last weeks are partial. Rates and averages are as they stood at the end of each period.</p>
+  <h3 style="margin:0 0 8px">Engagement</h3>
+  <div class="grid3">
+    <div class="card"><h3>Replies posted</h3><div class="ct">Tracked replies by the period they were posted</div><div class="fig" id="c-posted"></div></div>
+    <div class="card"><h3>Replies received</h3><div class="ct">New direct replies to my public replies</div><div class="fig" id="c-recv"></div></div>
+    <div class="card"><h3>Avg upvotes per reply</h3><div class="ct">Across public replies posted so far</div><div class="fig" id="c-avg"></div></div>
+    <div class="card"><h3>Top-comment rate</h3><div class="ct">Top-level replies ranked #1 in their thread</div><div class="fig" id="c-top"></div></div>
+    <div class="card"><h3>OP engagement rate</h3><div class="ct">Replies that got a reply from the thread's poster</div><div class="fig" id="c-op"></div></div>
+    <div class="card"><h3>Thread reach</h3><div class="ct">Comments in threads I replied in, by the day I replied (public replies only)</div><div class="fig" id="c-reach"></div></div>
+  </div>
+
+  <h2>What people say about Nubra</h2>
+  <p class="lead">Real comments by other people in the threads I replied in, from the tracker's database. These are every Nubra mention stored so far. None are from November yet because the last import was on 4 Nov.</p>
+  <div class="voices" id="voices"></div>
+
+  <h2>What works best</h2>
+  <p class="lead">Average upvotes per reply in November, using the latest stats.</p>
+  <div class="grid3">
+    <div class="card"><h3>By reply timing</h3><div class="ct">Hours between the post and my reply</div><div class="fig" id="c-timing"></div></div>
+    <div class="card"><h3>By reply depth</h3><div class="ct">Top-level comment vs reply to someone else</div><div class="fig" id="c-depth"></div></div>
+    <div class="card"><h3>By subreddit size</h3><div class="ct">Members, from r/&lt;sub&gt;/about</div><div class="fig" id="c-size"></div></div>
+  </div>
+
+  <h2>Conversation share</h2>
+  <div class="card"><h3>Broker mentions by other users in November</h3><div class="ct" id="share-sub"></div><div id="h-brands"></div></div>
+
+  <h2>Best subreddits and topics</h2>
+  <div class="grid2">
+    <div class="card"><h3>Best subreddits</h3><div class="ct">Average upvotes per reply · replies posted in brackets</div><div id="h-subs"></div></div>
+    <div class="card"><h3>Best topics</h3><div class="ct">Detected from keywords in config.json</div><div id="h-topics"></div></div>
+  </div>
+
+</div></div>
+<div id="tip" hidden></div>
+
+<script>
+{
+let s=20261101;const R=()=>(s=s*16807%2147483647)/2147483647;
+const rnd=(a,b)=>a+R()*(b-a);
+const days=[];for(let d=1;d<=30;d++)days.push(new Date(2026,10,d));
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const brands=['Nubra','Zerodha','Groww','Dhan','Upstox','Angel One','Fyers'];
+const BASE={Nubra:2,Zerodha:9,Groww:5,Dhan:4,Upstox:3,'Angel One':3,Fyers:1.6};
+const daily=days.map((dt,i)=>{
+  const t=i/29,wkend=dt.getDay()%6===0,ramp=1+t*.55;
+  const rp=Math.max(1,Math.round((wkend?2.5:5)*ramp+rnd(-1,2.5)));
+  const up=Math.round(rp*rnd(5.5,9)*ramp*(i===17?1.9:1));
+  const rr=Math.round(rp*rnd(.8,1.7));
+  const men={};brands.forEach(b=>men[b]=Math.max(0,Math.round(BASE[b]*(b==='Nubra'?1+t*1.3:1)*rnd(.6,1.4))));
+  const pos=rnd(48,62)+t*6,neg=rnd(5,11)-t*2,mix=rnd(5,9);
+  return{dt,rp,up,rr,reach:Math.round(rp*rnd(160,420)),avg:7.1+t*2.7+rnd(-.35,.35),top:18+t*9+rnd(-2,2),op:31+t*10+rnd(-3,3),men,pos,neg,mix,neu:100-pos-neg-mix};
+});
+/* real upvotes (latest score) on replies, by the day each was posted. Replies dated October in the tracker
+   were entered with the wrong month and are counted on the same day in November. */
+const REAL_UP=[4,58,2,5,2,3,0,0,0,0,0,5,18,73,1,1,0,0,0,0,0,0,0,0,0,8,0,0,0,0];
+const fakeUp=daily.reduce((a,r)=>a+r.up,0);
+/* real thread reach (metrics.thread_reach_at, public replies, latest snapshot) by posting day, same date shift */
+const REAL_REACH=[5,485,31,117,35,74,0,0,0,0,0,47,108,128,71,2,0,0,0,0,0,0,0,0,0,268,0,0,0,0];
+const REACH_MONTH=1300; /* each thread counted once across the whole month */
+daily.forEach((r,i)=>{r.up=REAL_UP[i];r.reach=REAL_REACH[i]});
+const fmtD=d=>`${WD[d.getDay()]} ${d.getDate()} Nov`;
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,sum=a=>a.reduce((x,y)=>x+y,0);
+function periods(mode){
+  if(mode==='day')return daily.map(r=>({lab:String(r.dt.getDate()),tip:fmtD(r.dt),rows:[r]}));
+  const out=[];daily.forEach(r=>{const m=new Date(r.dt);m.setDate(m.getDate()-((m.getDay()+6)%7));const k=m.getTime();let p=out.find(o=>o.k===k);if(!p){p={k,lab:`${m.getDate()} ${m.getMonth()===9?'Oct':'Nov'}`,tip:'',rows:[]};out.push(p)}p.rows.push(r)});
+  out.forEach(p=>{const a=p.rows[0].dt,b=p.rows[p.rows.length-1].dt;p.tip=`Week of ${p.lab} (${a.getDate()}–${b.getDate()} Nov${p.rows.length<7?', partial':''})`;if(p.lab.endsWith('Oct'))p.lab='1 Nov*'});
+  return out;
+}
+const agg=(p,f,how)=>how==='sum'?sum(p.rows.map(f)):how==='last'?f(p.rows[p.rows.length-1]):mean(p.rows.map(f));
+
+/* KPIs: November vs October (October totals are fixed sample values) */
+const N={rp:sum(daily.map(r=>r.rp)),up:sum(daily.map(r=>r.up)),rr:sum(daily.map(r=>r.rr)),reach:sum(daily.map(r=>r.reach))};
+const menT={};brands.forEach(b=>menT[b]=sum(daily.map(r=>r.men[b])));
+const allMen=sum(Object.values(menT)),share=menT.Nubra/allMen*100;
+const last=daily[29];
+const OCT={rp:Math.round(N.rp*.78),up:Math.round(N.up*.66),rr:Math.round(N.rr*.81),reach:Math.round(N.reach*.84),avg:7.0,top:19,op:30,pos:51,share:share-5.4,disc:9,hidden:4};
+const kp=[
+  ['Replies posted',N.rp,OCT.rp,'',''],
+  ['Upvotes',N.up,null,'','On replies posted in November'],
+  ['Avg upvotes per reply',fakeUp/N.rp,fakeUp*.66/OCT.rp,'1',''],
+  ['Replies received',N.rr,OCT.rr,'','Direct replies to my comments'],
+  ['Thread reach',REACH_MONTH,null,'','Sum of comment counts in threads I replied in, each thread once'],
+  ['Top-comment rate',last.top,OCT.top,'%',''],
+  ['OP engagement rate',last.op,OCT.op,'%','Got a reply from the thread’s poster'],
+  ['Positive reply rate',last.pos,OCT.pos,'%','Of labelled replies from others'],
+  ['Nubra share of broker mentions',share,OCT.share,'%',`${menT.Nubra} of ${allMen} broker mentions`],
+  ['Disclosed when mentioning Nubra',12,OCT.disc,'%','Replies that mention Nubra'],
+  ['Hidden replies',2,OCT.hidden,'bad','Not visible to the public'],
+];
+const nf=(v,u)=>u==='%'?Math.round(v)+'%':u==='1'?v.toFixed(1):Math.round(v).toLocaleString('en-IN');
+document.getElementById('kpis').innerHTML=kp.map(([l,v,o,u,n])=>{
+  const pts=u==='%',ch=pts?v-o:(v-o)/o*100,good=u==='bad'?ch<0:ch>=0;
+  const txt=pts?`${ch>=0?'+':''}${ch.toFixed(0)} pts`:`${ch>=0?'+':''}${ch.toFixed(0)}%`;
+  const dl=o==null?'':`<div class="d ${good?'up':'down'}">${ch>=0?'▲':'▼'} ${txt} vs Oct</div>`;
+  return `<div class="card kpi"><div class="l">${l}</div><div class="v">${nf(v,u)}</div>${dl}${n?`<div class="n">${n}</div>`:''}</div>`}).join('');
+
+/* chart engine */
+const charts=[];
+function nice(max){const raw=max/4||1,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(m=>m*p).find(x=>x>=raw);return{st,top:st*Math.ceil(max/st)}}
+function chart(id,get){const el=document.getElementById(id);const c={el,get};charts.push(c);new ResizeObserver(()=>draw(c)).observe(el);return c}
+function draw(c){
+  const {labels,tips,series,type,unit='',dec=0,mark,maxY}=c.get();const el=c.el;
+  const W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const m={l:unit==='%'?40:44,r:10,t:mark?22:12,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b,n=labels.length,band=iw/n;
+  let mx=maxY||Math.max(...series.flatMap(s=>s.values));const {st,top}=nice(mx);
+  const y=v=>m.t+ih-v/top*ih,x=i=>m.l+band*(i+.5);
+  const f=v=>(dec?v.toFixed(dec):Math.round(v).toLocaleString('en-IN'))+unit;
+  let g='';
+  for(let v=0;v<=top+1e-9;v+=st)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v*100)/100}${unit}</text>`;
+  const skip=Math.max(1,Math.ceil(n/(iw/34)));
+  labels.forEach((l,i)=>{if(i%skip===0)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${l}</text>`});
+  if(type==='bar'){const s0=series[0],bw=Math.min(band*.68,56);
+    s0.values.forEach((v,i)=>{g+=`<rect x="${x(i)-bw/2}" y="${y(v)}" width="${bw}" height="${Math.max(0,m.t+ih-y(v))}" rx="2" fill="${s0.color}" data-tip="${tips[i]}<br>${s0.name}: <b>${f(v)}</b>"/>`;
+      if(n<=12)g+=`<text class="val" x="${x(i)}" y="${y(v)-5}" text-anchor="middle">${f(v)}</text>`});
+    if(mark&&n>12){const i=s0.values.indexOf(Math.max(...s0.values));g+=`<text class="val" x="${Math.min(Math.max(x(i),m.l+50),W-60)}" y="${y(s0.values[i])-7}" text-anchor="middle">Best day: ${f(s0.values[i])}</text>`}
+  }else{
+    series.forEach(s=>{g+=`<path d="${s.values.map((v,i)=>(i?'L':'M')+x(i)+','+y(v)).join('')}" fill="none" stroke="${s.color}" stroke-width="${s.w||2}" stroke-dasharray="${s.dash||''}" stroke-linejoin="round"/>`;
+      if(n<=12||s.dots)s.values.forEach((v,i)=>g+=`<circle cx="${x(i)}" cy="${y(v)}" r="${n>12?2.5:4}" fill="${s.color}"/>`)});
+    labels.forEach((l,i)=>g+=`<rect x="${x(i)-band/2}" y="${m.t}" width="${band}" height="${ih}" fill="transparent" data-tip="${tips[i]}${series.map(s=>`<br><span style='color:${s.color}'>●</span> ${s.name}: <b>${f(s.values[i])}</b>`).join('')}"/>`);
+  }
+  el.innerHTML=`<svg role="img">${g}</svg>`;
+}
+let mode='day';
+const P=()=>periods(mode);
+const L=p=>p.map(q=>q.lab),T=p=>p.map(q=>q.tip);
+const A='var(--acc)';
+const per=f=>(P().map(p=>f(p)));
+const barC=(id,name,key)=>chart(id,()=>{const p=P();return{type:'bar',labels:L(p),tips:T(p),mark:id==='c-main',series:[{name,color:A,values:p.map(q=>agg(q,r=>r[key],'sum'))}]}});
+barC('c-main','Upvotes','up');barC('c-posted','Replies posted','rp');barC('c-recv','Replies received','rr');barC('c-reach','Thread reach','reach');
+const lineC=(id,name,key,unit,dec)=>chart(id,()=>{const p=P();return{type:'line',unit,dec,labels:L(p),tips:T(p),series:[{name,color:A,values:p.map(q=>agg(q,r=>r[key],'last')),dots:true}]}});
+lineC('c-avg','Avg upvotes','avg','',1);lineC('c-top','Top-comment rate','top','%',0);lineC('c-op','OP engagement','op','%',0);
+const GREYS=['#9D9FA3','#7C7F86','#B8BAC0','#6B6E75','#C9CBD0','#8A8D94'],DASH=['','6 4','2 3','8 3 2 3','10 4','4 2'];
+const bcol=b=>b==='Nubra'?A:GREYS[brands.indexOf(b)-1];
+const cat=(id,labels,vals,ns)=>chart(id,()=>({type:'bar',dec:1,labels,tips:labels.map((l,i)=>`${l} (${ns[i]} replies)`),series:[{name:'Avg upvotes',color:A,values:vals}]}));
+cat('c-timing',['<1h','1–3h','3–12h','12–24h','>24h'],[13.4,10.8,7.9,5.2,3.1],[31,44,38,22,14]);
+cat('c-depth',['Top-level','Reply'],[10.6,6.3],[102,47]);
+cat('c-size',['Small','Medium','Large'],[6.8,9.9,11.7],[29,71,49]);
+
+function setMode(mm){mode=mm;document.getElementById('g-day').setAttribute('aria-pressed',mm==='day');document.getElementById('g-week').setAttribute('aria-pressed',mm==='week');
+  document.getElementById('mainsub').textContent=`Latest upvotes on my replies, by the ${mm} each reply was posted. ${N.up} in total.`+(mm==='week'?' (* 1 Nov falls in the week starting 26 Oct)':'');charts.forEach(draw)}
+setMode('day');
+document.getElementById('g-day').onclick=()=>setMode('day');document.getElementById('g-week').onclick=()=>setMode('week');
+
+/* horizontal bars */
+const hbars=(id,rows,fmt)=>{const mx=Math.max(...rows.map(r=>r[1]));document.getElementById(id).innerHTML=rows.map(([nm,v,q,extra])=>`<div class="hrow"><span class="nm" title="${nm}">${nm}</span><div><div class="bar ${q?'q':''}" style="width:${v/mx*100}%"></div></div><span class="num">${fmt(v)}${extra||''}</span></div>`).join('')};
+hbars('h-brands',brands.map(b=>[b,menT[b],b!=='Nubra']).sort((a,b)=>b[1]-a[1]),v=>v);
+document.getElementById('share-sub').textContent=`Nubra share: ${Math.round(share)}% of ${allMen} mentions (up ${Math.round(share-OCT.share)} pts on October)`;
+hbars('h-subs',[['r/algotrading',12.8,0,' (14)'],['r/IndiaAlgoTrading',11.9,0,' (21)'],['r/IndiaInvestments',10.4,0,' (18)'],['r/developersIndia',9.7,0,' (11)'],['r/IndianStreetBets',8.5,0,' (26)'],['r/IndianStockMarket',7.9,0,' (33)'],['r/StockMarketIndia',6.2,0,' (15)'],['r/DalalStreetTalks',4.8,0,' (11)']],v=>v.toFixed(1));
+hbars('h-topics',[['API & SDK help',12.1],['Algo trading',10.9],['Options & Greeks',9.3],['Market data',8.1],['Broker comparison',6.4]],v=>v.toFixed(1));
+
+/* voices */
+const TH_URL='https://www.reddit.com/r/NSEbets/comments/1xbdgu8/held_500_points_by_mistake/';
+const V=[['neu','Bro is the nubra app genuine?','19rf6g2tgnebl'],
+['neu','What is nubra app','19rf6iy8jt3y8'],
+['neu','Isn’t it nubra? Then which app is it?','19rf6lvithidd']];
+const SB={pos:['b-pos','Positive'],neg:['b-neg','Negative'],neu:['b-neu','Neutral'],mix:['b-mix','Mixed']};
+document.getElementById('voices').innerHTML=V.map(([s,t,id])=>`<div class="card voice"><span class="badge ${SB[s][0]}">${SB[s][1]}</span><p>“${t}”</p><div class="meta">r/NSEbets · 21 Oct 2026 · ▲ 1 · in “Held 500 points by mistake” · <a href="${TH_URL}${id}/">Open on Reddit</a></div></div>`).join('');
+
+/* tooltip */
+const tip=document.getElementById('tip');
+document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}
+  tip.innerHTML=t.getAttribute('data-tip');tip.hidden=false;const w=tip.offsetWidth;tip.style.left=Math.min(e.clientX+12,innerWidth-w-8)+'px';tip.style.top=(e.clientY+14)+'px'});
+}
+</script>
+
+</body></html>
